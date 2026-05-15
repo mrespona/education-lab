@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Aula · Prototipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Caveat:wght@500;700&display=swap">
+
+<style>
+:root {
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius: 0.625rem;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+
+  --primary: oklch(0.35 0.13 270);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.96 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  font-family: var(--font-sans);
+  background: #efece6;
+  background-image:
+    radial-gradient(ellipse at top left, oklch(0.93 0.04 270 / 0.4), transparent 50%),
+    radial-gradient(ellipse at bottom right, oklch(0.95 0.04 80 / 0.4), transparent 50%);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+#root { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+
+/* Device frame */
+.stage {
+  position: relative;
+  width: 410px; height: 864px;
+  display: flex; flex-direction: column;
+}
+.device {
+  position: relative;
+  width: 100%; height: 100%;
+  background: #0a0a0a;
+  border-radius: 52px;
+  padding: 10px;
+  box-shadow:
+    0 30px 80px -20px rgba(20,18,16,.4),
+    0 0 0 1px rgba(0,0,0,.04),
+    inset 0 0 0 1.5px rgba(255,255,255,0.05);
+}
+.device-screen {
+  width: 100%; height: 100%;
+  background: var(--background);
+  border-radius: 42px;
+  overflow: hidden;
+  position: relative;
+}
+/* Dynamic island */
+.island {
+  position: absolute; top: 12px; left: 50%;
+  transform: translateX(-50%);
+  width: 122px; height: 35px;
+  background: #000; border-radius: 999px;
+  z-index: 30; pointer-events: none;
+}
+
+/* Screen transitions */
+.screen-anim {
+  position: absolute; inset: 0;
+  opacity: 1;
+  animation: aula-enter 260ms cubic-bezier(.2,.7,.3,1) both;
+}
+@keyframes aula-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes aula-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes aula-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.6); opacity: 0.6; }
+}
+@keyframes aula-bounce {
+  0% { transform: scale(0.3); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+.aula-shell button:active { opacity: 0.7; }
+
+/* Floating breadcrumb */
+.flow-rail {
+  position: fixed; left: 24px; top: 24px;
+  display: flex; flex-direction: column; gap: 6px;
+  font-family: var(--font-sans); font-size: 11px;
+  z-index: 50; max-width: 200px;
+}
+.flow-rail-title {
+  font-weight: 600; font-size: 11px;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: oklch(0.45 0.04 80); margin-bottom: 6px;
+}
+.flow-rail-step {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: 8px;
+  background: transparent;
+  color: oklch(0.4 0.02 80);
+  cursor: pointer; border: none; font-family: inherit;
+  font-size: 12px; text-align: left;
+  transition: background 150ms;
+}
+.flow-rail-step:hover { background: rgba(0,0,0,0.04); }
+.flow-rail-step.active {
+  background: var(--background);
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+.flow-rail-num {
+  width: 18px; height: 18px; border-radius: 999px;
+  display: grid; place-items: center;
+  font-size: 10px; font-weight: 600;
+  background: oklch(0.9 0.01 80);
+  color: oklch(0.4 0.02 80);
+  flex-shrink: 0;
+}
+.flow-rail-step.active .flow-rail-num,
+.flow-rail-step.done .flow-rail-num {
+  background: var(--primary); color: var(--primary-foreground);
+}
+
+/* Caption beneath device */
+.caption {
+  margin-top: 14px; text-align: center;
+  font-size: 11px; color: oklch(0.45 0.04 80);
+  letter-spacing: 0.04em;
+}
+.caption b { color: oklch(0.25 0.02 80); font-weight: 600; }
+</style>
+</head>
+<body style="background-color: rgb(247, 247, 247); font-family: &quot;SF Pro&quot;">
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="prototype-shared.jsx"></script>
+<script type="text/babel" src="prototype-flow.jsx"></script>
+
+<script type="text/babel">
+// Flow steps (1-indexed for the rail)
+const FLOW = [
+  { id: 'home',      n: '1', label: 'Inicio' },
+  { id: 'upload',    n: '2', label: 'Cargar tarea' },
+  { id: 'preview',   n: '3', label: 'Vista previa' },
+  { id: 'validating',n: '4', label: 'Validación' },
+  { id: 'context',   n: '5', label: 'Contexto' },
+  { id: 'guide',     n: '6', label: 'Guía' },
+  { id: 'companion', n: '7', label: 'Acompañamiento', subs: ['companion-chat', 'companion-routine'] },
+  { id: 'success',   n: '8', label: 'Cierre' },
+];
+// Map of all reachable screen ids → which rail step they belong to
+const RAIL_FOR = {};
+FLOW.forEach((f) => {
+  RAIL_FOR[f.id] = f.id;
+  (f.subs || []).forEach((s) => { RAIL_FOR[s] = f.id; });
+});
+
+function Prototype() {
+  const [screen, setScreen] = React.useState('home');
+  const [data, setData] = React.useState({
+    method: null, course: '4p', subject: 'mates', goal: null,
+  });
+  const [animKey, setAnimKey] = React.useState(0);
+
+  const go = (next) => {
+    setScreen(next);
+    setAnimKey((k) => k + 1);
+  };
+
+  // Scale to fit viewport
+  const stageRef = React.useRef(null);
+  React.useEffect(() => {
+    const fit = () => {
+      const stage = stageRef.current;
+      if (!stage) return;
+      const sw = window.innerWidth;
+      const sh = window.innerHeight;
+      const scale = Math.min(sw / 1080, sh / 950, 1);
+      stage.style.transform = `scale(${scale})`;
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
+
+  const screens = {
+    'home':              <HomeScreen go={go} />,
+    'upload':            <UploadScreen go={go} setData={setData} data={data} />,
+    'preview':           <PreviewScreen go={go} data={data} />,
+    'validating':        <ValidatingScreen go={go} />,
+    'context':           <ContextScreen go={go} data={data} setData={setData} />,
+    'guide':             <GuideScreen go={go} data={data} />,
+    'companion-chat':    <CompanionChatScreen go={go} />,
+    'companion-routine': <CompanionRoutineScreen go={go} />,
+    'success':           <SuccessScreen go={go} data={data} />,
+  };
+
+  const activeRail = RAIL_FOR[screen] || screen;
+  const activeIdx = FLOW.findIndex((f) => f.id === activeRail);
+
+  return (
+    <>
+      {/* Flow rail */}
+      <aside className="flow-rail">
+        <div className="flow-rail-title">Aula · User flow</div>
+        {FLOW.map((f, i) => {
+          const isActive = activeRail === f.id;
+          const isDone = i < activeIdx;
+          const cls = `flow-rail-step ${isActive ? 'active' : ''} ${isDone ? 'done' : ''}`;
+          // For step 7, default to chat unless we're already in routine
+          const target = f.id === 'companion'
+            ? (screen === 'companion-routine' ? 'companion-routine' : 'companion-chat')
+            : f.id;
+          return (
+            <button key={f.id} className={cls} onClick={() => go(target)}>
+              <span className="flow-rail-num">{f.n}</span>
+              <span>{f.label}</span>
+            </button>
+          );
+        })}
+        {/* Sub-variant toggle for companion */}
+        {activeRail === 'companion' && (
+          <div style={{
+            marginTop: 4, display: 'flex', gap: 4,
+            padding: 4, background: 'var(--muted)', borderRadius: 8,
+          }}>
+            <button onClick={() => go('companion-chat')}
+              style={subTab(screen === 'companion-chat')}>Chat</button>
+            <button onClick={() => go('companion-routine')}
+              style={subTab(screen === 'companion-routine')}>Rutina</button>
+          </div>
+        )}
+      </aside>
+
+      {/* Phone */}
+      <div ref={stageRef} className="stage" style={{ transformOrigin: 'center center' }}>
+        <div className="device">
+          <div className="device-screen" data-screen-label={`0${activeIdx + 1} ${FLOW[activeIdx]?.label}`}>
+            <div className="island" />
+            <div key={animKey} className="screen-anim">
+              {screens[screen]}
+            </div>
+          </div>
+        </div>
+        <div className="caption">
+          <b>Pantalla {FLOW[activeIdx]?.n}/8 ·</b> {FLOW[activeIdx]?.label}
+          {screen === 'companion-routine' && ' · variante Rutina'}
+          {screen === 'companion-chat' && ' · variante Chat'}
+        </div>
+      </div>
+    </>
+  );
+}
+
+const subTab = (active) => ({
+  flex: 1, padding: '6px 8px',
+  background: active ? 'var(--background)' : 'transparent',
+  color: active ? 'var(--foreground)' : 'var(--muted-foreground)',
+  border: 'none', borderRadius: 6,
+  fontSize: 11, fontWeight: 600, fontFamily: 'inherit',
+  cursor: 'pointer',
+  boxShadow: active ? 'var(--shadow-xs)' : 'none',
+});
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Prototype />);
+</script>
+</body>
+</html>
